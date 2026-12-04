@@ -374,14 +374,19 @@ ACSELuaDatabase._Hook_ControlsOptionsMenu = function(tModule)
     tModule._ACSELuaDatabase_GetItems     = tModule.GetItems
     tModule._ACSELuaDatabase_HandleEvent  = tModule.HandleEvent
     tModule._ACSELuaDatabase_ApplyChanges = tModule.ApplyChanges
-    tModule.GetItems = function(self, _tSettingsMenuItemsData, _sDeviceName)
+    tModule.GetItems = function(self, _tSettingsMenuItemsData, _sDeviceName, ...)
         api.debug.Trace("AcseLuaDatabase:GetItems()")
-        self:_ACSELuaDatabase_GetItems(_tSettingsMenuItemsData, _sDeviceName)
-        for _, handler in global.ipairs(global.api.acse._tControlsSettingsRegistrations) do
-            if handler.fGetItems then
-                handler.fGetItems(_tSettingsMenuItemsData['items'], _sDeviceName)
+        -- Keep whatever the game's GetItems returns: some games (JWE3) may
+        -- return the items instead of only filling the table passed in.
+        local tResults = global.table.pack(self:_ACSELuaDatabase_GetItems(_tSettingsMenuItemsData, _sDeviceName, ...))
+        if global.type(_tSettingsMenuItemsData) == "table" then
+            for _, handler in global.ipairs(global.api.acse._tControlsSettingsRegistrations) do
+                if handler.fGetItems then
+                    handler.fGetItems(_tSettingsMenuItemsData['items'], _sDeviceName)
+                end
             end
         end
+        return global.table.unpack(tResults, 1, tResults.n)
     end
     tModule.HandleEvent = function(self, _sID, _arg)
             api.debug.Trace("KeyboardSettings:HandleEvent()")
